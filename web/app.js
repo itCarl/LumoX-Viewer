@@ -47,7 +47,7 @@ function renderSources(sources) {
   list.innerHTML = '';
   for (const s of sources) {
     const li = document.createElement('li');
-    if (s.key === state.focusKey) li.className = 'active';
+    li.className = [s.key === state.focusKey ? 'active' : '', s.warn ? 'warn' : ''].join(' ').trim();
     const live = s.fps > 0 ? 'live' : '';
     li.innerHTML = `
       <div class="row1">
@@ -58,7 +58,7 @@ function renderSources(sources) {
       <div class="row2">
         <span>${s.ip}</span>
         <span class="fps ${live}">${s.hz ? s.hz.toFixed(1) : '0'} Hz</span>
-        <span>${s.dropped ? '⚠ ' + s.dropped : ''}</span>
+        <span class="health">${s.timing ? `<span class="${s.timing.badJitter ? 'bad' : ''}">±${s.timing.jitterMs.toFixed(1)} ms</span> <span class="${s.timing.badLoss ? 'bad' : ''}">${s.timing.lossPct.toFixed(1)} %</span>` : ''}</span>
       </div>`;
     li.onclick = () => focus(s.key, s);
     list.appendChild(li);
@@ -79,6 +79,7 @@ function focus(key, meta) {
   // mark active immediately
   [...list.children].forEach((li) => li.classList.remove('active'));
   el('grid-title').textContent = meta ? `CHANNELS · U${meta.universe}` : 'CHANNELS';
+  updateInfo(state.meta);
 }
 
 // --- center: channel grid ------------------------------------------------
@@ -177,6 +178,12 @@ function updateInfo(m) {
   if ('sequence' in m) set('i-seq', m.sequence);
   set('i-pkts', m.packets);
   set('i-drop', m.dropped);
+  const t = m.timing;
+  set('i-gap', t ? `${t.minMs.toFixed(0)} / ${t.avgMs.toFixed(1)} / ${t.maxMs.toFixed(0)} ms` : '—');
+  set('i-jit', t ? `${t.jitterMs.toFixed(1)} ms` : '—');
+  set('i-loss', t ? `${t.lossPct.toFixed(1)} %` : '—');
+  el('i-jit').classList.toggle('bad', !!t?.badJitter);
+  el('i-loss').classList.toggle('bad', !!t?.badLoss);
   if (state.data.length) set('i-active', state.data.reduce((n, v) => n + (v > 0), 0));
 }
 

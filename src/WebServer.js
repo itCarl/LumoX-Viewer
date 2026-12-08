@@ -111,7 +111,7 @@ export class WebServer {
     const meta = sources.map((s) => ({
       key: s.key, proto: s.proto, universe: s.universe, ip: s.ip,
       sourceName: s.sourceName, priority: s.priority,
-      hz: s.hz, fps: s.fps, packets: s.packets, dropped: s.dropped,
+      hz: s.hz, fps: s.fps, packets: s.packets, dropped: s.dropped, timing: s.timing, warn: s.warn,
       ageMs: this.monitor._now() - s.lastSeen, slots: s.data.length,
     }));
     this._send('sources', meta);
@@ -126,7 +126,7 @@ export class WebServer {
     this._lastFrameAt = now;
     this._send('frame', {
       key: src.key, universe: src.universe, hz: src.hz, fps: src.fps, packets: src.packets,
-      dropped: src.dropped, priority: src.priority, sequence: src.lastSeq,
+      dropped: src.dropped, timing: src.timing, warn: src.warn, priority: src.priority, sequence: src.lastSeq,
       data: Buffer.from(src.data).toString('base64'),
     });
   }
