@@ -92,8 +92,11 @@ body {
 .cell {
   position: relative;
   border: 1px solid var(--line); border-radius: 3px;
-  padding: 2px 1px 1px; text-align: center; cursor: pointer;
-  background: var(--bg-2); overflow: hidden; line-height: 1.15;
+  text-align: center; cursor: pointer;
+  background: var(--bg-2); overflow: hidden; line-height: 1.1;
+  aspect-ratio: 1 / 1;                       /* square */
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
 }
 .cell .bar {
   position: absolute; left: 0; bottom: 0; width: 100%;

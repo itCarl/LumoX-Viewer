@@ -38,6 +38,7 @@ export class Monitor extends EventEmitter {
   start() {
     this._bindArtNet();
     this._bindSacn();
+    this._lastTick = this._now();
     this._tickTimer = setInterval(() => this._tick(), 1000);
     this._tickTimer.unref?.();
     return this;
@@ -95,7 +96,7 @@ export class Monitor extends EventEmitter {
         firstSeen: info.at, lastSeen: info.at,
         packets: 0, _count: 0, fps: 0,
         lastSeq: info.sequence ?? null, dropped: 0,
-        _intervalEma: null, hz: 0,
+        _hzEma: null, hz: 0,
         data: info.data,
       };
       this.sources.set(key, src);
@@ -106,15 +107,6 @@ export class Monitor extends EventEmitter {
     if (info.sequence != null && src.lastSeq != null) {
       const gap = (info.sequence - src.lastSeq + 256) & 0xff;
       if (gap > 1 && gap < 200) src.dropped += gap - 1;
-    }
-
-    // Refresh-rate (Hz): exponential moving average of inter-packet interval.
-    // Far smoother and finer than counting packets per second.
-    const dt = info.at - src.lastSeen;
-    if (dt > 0 && dt < 2000) {
-      const a = 0.1;
-      src._intervalEma = src._intervalEma == null ? dt : src._intervalEma * (1 - a) + dt * a;
-      src.hz = src._intervalEma > 0 ? 1000 / src._intervalEma : 0;
     }
 
     src.lastSeq    = info.sequence ?? src.lastSeq;
@@ -130,9 +122,16 @@ export class Monitor extends EventEmitter {
 
   _tick() {
     const now = this._now();
+    // Refresh-rate (Hz) = packets received over the real elapsed window, lightly
+    // smoothed. Counting (not inter-arrival timing) is immune to the bursty way
+    // the OS hands batched UDP datagrams to the event loop.
+    const elapsedSec = Math.max(0.001, (now - this._lastTick) / 1000);
+    this._lastTick = now;
     for (const [key, src] of this.sources) {
       if (now - src.lastSeen > this.staleMs) { this.sources.delete(key); continue; }
-      if (src._count === 0) { src.hz = 0; src._intervalEma = null; } // stream paused
+      const inst = src._count / elapsedSec;
+      src._hzEma = src._hzEma == null ? inst : src._hzEma * 0.6 + inst * 0.4;
+      src.hz = src._count === 0 ? 0 : src._hzEma;
       src.fps = src._count;
       src._count = 0;
     }
