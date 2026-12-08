@@ -1,6 +1,6 @@
 {
   "name": "lumox-viewer",
-  "version": "0.1.1",
+  "version": "0.2.0-dev",
   "description": "LumoX-Viewer — see what DMX (Art-Net / sACN E1.31) is floating around the network",
   "type": "module",
   "main": "index.js",
