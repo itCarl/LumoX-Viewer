@@ -41,7 +41,25 @@ plain HTML/CSS/JS streamed over Server-Sent Events):
 - **Center** — its 512 channels, live, with a fill-bar per cell. Click a
   cell to graph that channel. Toggle DEC / percent / HEX.
 - **Right** — rolling history graph of the selected channel (~300 frames)
-  plus source info (fps, priority, sequence, packets, dropped, active count).
+  plus source info (refresh rate, priority, sequence, packets, dropped, packet
+  timing, jitter, loss, active count).
+
+### Stream health
+
+Per source the viewer measures how evenly packets arrive, over the last 5 s:
+
+| Value | Meaning |
+|---|---|
+| Interval min / avg / max | Gap between two packets (ms). A steady 40 Hz stream sits at ~25 ms. |
+| Jitter | Standard deviation of that gap (ms) — how uneven delivery is. |
+| Loss | Missing sequence numbers in % of expected packets. |
+
+A source is flagged red (left edge in the GUI, red value in GUI and terminal)
+when **loss > 1 %** or **jitter > 10 ms**. Gaps over 1 s count as a stream pause
+and are not sampled, so a paused sender keeps its last values instead of
+spiking. The values include the PC's own timer and socket batching, so read
+them as a health indicator, not a lab measurement. The terminal table shows
+jitter and loss next to Hz.
 
 ### Keys
 
